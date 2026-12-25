@@ -334,7 +334,9 @@ function addProp(k) {
       const rim = new THREE.Mesh(new THREE.TorusGeometry(.122, .005, 6, 40), w); rim.rotation.x = Math.PI / 2; rim.position.y = .02; g.add(rim); return g; };
     const g = plate(), mine = food(THREE, 'burger'); mine.group.position.y = .02; g.add(mine.group); props.dinnerfood = mine.group; const lo = leftovers(THREE); lo.position.y = .02; lo.visible = false; g.add(lo); props.dinnerleft = lo;
     putAt(g, -5.38, 5.52, .925); props.dinnerplate = { group: g, hold: [.05, -.42, -.6] };
-    H.foods = {}; const seat = (id, kind, x, y, onPlate = true) => { const pg = onPlate ? plate() : new THREE.Group(), f = food(THREE, kind); f.group.position.y = onPlate ? .02 : 0; pg.add(f.group); putAt(pg, x, y, .925); H.foods[id] = f; };
+    // the plates stay off the table until he sets the food down (the 'place' action shows them); nobody eats before that
+    const late = !!SC?.props?.includes('foodbag'); H.dinnerLate = late ? [g] : null; H.foodOut = !late; if (late) g.visible = false;
+    H.foods = {}; const seat = (id, kind, x, y, onPlate = true) => { const pg = onPlate ? plate() : new THREE.Group(), f = food(THREE, kind); f.group.position.y = onPlate ? .02 : 0; pg.add(f.group); putAt(pg, x, y, .925); H.foods[id] = f; if (late) { pg.visible = false; H.dinnerLate.push(pg); } };
     seat('mom', 'riceBowl', -5.38, 6.58, false);
     if (SC?.people?.some(p => p.id === 'kayla')) seat('kayla', 'pizza', -5.1, 6.36);
     if (SC?.people?.some(p => p.id === 'daxton')) seat('daxton', 'nuggets', -5.1, 5.8);
@@ -1134,7 +1136,7 @@ function run(acts, done) {
     else if (k === 'hatch') hatch(x !== false, next);
     else if (k === 'jackout') jackOut(x === 'slow', next);
     else if (k === 'tvbehind') { S.tvBehind = x || null; next(); }
-    else if (k === 'place') placeHeld(x, next);
+    else if (k === 'place') placeHeld(x, () => { if (H.dinnerLate) { for (const o of H.dinnerLate) o.visible = true; H.dinnerLate = null; H.foodOut = true; } next(); });
     else if (k === 'magnet') magnet(x, next);
     else if (k === 'throwball') throwBall(x, next);
     else if (k === 'leave') leaveRoom(x, y, z, next);
@@ -1395,7 +1397,7 @@ function pocket(id, done) { const pr = props[id]; if (!pr) return done(); const 
 /* the phone lights up on the desk */
 function phoneBuzz(done) { if (H.phone) { H.phone.material.emissiveIntensity = 1.2; H.phoneLight.intensity = H.dorm ? .3 : 1.5; } for (let i = 0; i < 2; i++) setTimeout(() => tone(150, .18, .05, 'square'), i * 260); setTimeout(done, 900); }
 /* eating, two held poses */
-function eat(id, done) {   // a forkful at a time: the fork goes to the plate, a bite comes off, up to the mouth, a little chewing
+function eat(id, done) { if (H.foodOut === false) return done();   // a forkful at a time: the fork goes to the plate, a bite comes off, up to the mouth, a little chewing
   const P = people[id]; if (!P) return done(); { const d0 = done; LIFE.eatStart(id); done = () => { LIFE.eatEnd(id); d0(); }; } const F = H.foods?.[id], V3 = (x, y, z) => new THREE.Vector3(x, y, z), h = P.h;
   if (!P.fork) { P.fork = fork(THREE); if (P.figure) { P.fork.position.copy(inGrip(THREE, P)); P.fork.quaternion.copy(alongThumb(THREE, 0)); } else { P.fork.rotation.set(Math.PI / 2, 0, 0); P.fork.position.set(0, -.03, .01); } P.arms[0].hand.add(P.fork); P.bite = forkful(THREE, F?.bite ?? 0xc98a45); P.bite.position.set(0, .006, -.11); P.fork.add(P.bite); P.bite.visible = false; }
   const arm = (i, y, z, w, pole) => { const sd = i ? 1 : -1; handTo(THREE, P, i, V3(sd * w, y, z), V3(-sd * .5, .3, 1), V3(-sd * .4, 1, 0), pole ? V3(sd * .35, -.8, .5) : V3(sd * .9, -1, -.1)); };

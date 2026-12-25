@@ -169,7 +169,7 @@ export function makeLife(C) {
       const hands = n => { const y = ty() - .018; if (n) { A.palm(0, [-.05, y, .30], [0, 1, 0], [.75, 0, .66]); A.palm(1, [.055, y + .024, .31], [0, 1, 0], [-.75, 0, .66]); } else { A.palm(0, [-.15, y, .30], [0, 1, 0], [.4, 0, 1]); A.palm(1, [.15, y, .30], [0, 1, 0], [-.4, 0, 1]); } };
       if (g) { A.glassBack = stay; stay(); } yield rnd(300, 1500);
       for (;;) {
-        const food = (C.S.step > 2) && !P.noEat;
+        const food = (C.S.step > 2) && C.H?.foodOut !== false && !P.noEat;   // not before the food is on the table
         if (food && !A.calm) { A.selfEat = true; C.eat(A.id, () => { A.selfEat = false; }); while (A.selfEat) yield 200; yield rnd(2200, 4200); if (P.fork) continue; }
         if (P.fork) { yield 1500; continue; }
         A.sit(); hands(0); yield rnd(1500, 2400);
